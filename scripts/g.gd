@@ -25,6 +25,7 @@ var vol_master := 0.9
 var vol_sfx := 1.0
 var vol_ambience := 0.85
 var vol_voice := 1.0
+var vol_music := 0.75
 var voice_enabled := true
 var open_mic := false          # false: push to talk
 var mimic_consent := false     # the creature may imitate my voice to the others (session only, never saved)
@@ -56,6 +57,7 @@ func load_settings() -> void:
 	vol_sfx = c.get_value("s", "vs", vol_sfx)
 	vol_ambience = c.get_value("s", "va", vol_ambience)
 	vol_voice = c.get_value("s", "vv", vol_voice)
+	vol_music = c.get_value("s", "vmu", vol_music)
 	voice_enabled = c.get_value("s", "voice", voice_enabled)
 	open_mic = c.get_value("s", "openmic", open_mic)
 	mimic_consent = c.get_value("s", "mimic", mimic_consent)
@@ -81,6 +83,7 @@ func save_settings() -> void:
 	c.set_value("s", "vs", vol_sfx)
 	c.set_value("s", "va", vol_ambience)
 	c.set_value("s", "vv", vol_voice)
+	c.set_value("s", "vmu", vol_music)
 	c.set_value("s", "voice", voice_enabled)
 	c.set_value("s", "openmic", open_mic)
 	c.set_value("s", "mimic", mimic_consent)

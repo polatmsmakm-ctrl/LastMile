@@ -564,25 +564,19 @@ def heartbeat_single():
 
 
 def main():
+    """Only the sounds the owner's NightFall3D pack has no recording for (mechanical and radio sounds).
+    Everything else (footsteps, wind, rain, the creature, music) is his real audio."""
     os.makedirs(OUT, exist_ok=True)
-    wind_loop(); leaves_loop(); crickets_loop(); tunnel_loop(); static_loop(); static_burst()
+    static_loop(); static_burst()
     squelch("squelch_on", True); squelch("squelch_off", False)
     station_pad(); station_talk(); tune_sweep()
-    creature_breath_loop()
-    creature_growl("growl1", 2.2, 62); creature_growl("growl2", 3.0, 48); creature_growl("shriek", 1.8, 210)
-    for i in range(3): creature_click("click%d" % (i + 1))
-    for i in range(4): whisper("whisper%d" % (i + 1), rng.uniform(1.6, 2.8))
-    mimic("mimic_m1", 1.1, 125, 0.03); mimic("mimic_m2", 1.6, 112, 0.05)
-    mimic("mimic_f1", 1.1, 225, 0.03); mimic("mimic_f2", 1.6, 205, 0.06); mimic("mimic_child", 1.3, 300, 0.04)
     knock("knock"); knock("knock_metal", True)
-    for s in ("grass", "gravel", "wood", "concrete", "asphalt", "metal"):
-        for i in range(4): footstep(s, i + 1)
     creak("creak1", 1.3, 45, 120); creak("creak2", 0.9, 70, 160)
     thud("door_close", 0.6, 80, 1400); thud("drop", 0.4, 120, 2500); thud("body_fall", 0.8, 55, 900)
-    clank("clank"); ratchet_loop(); crank_loop(); sputter(); pour_loop(); spark(); breaker()
-    owl(); howl(); flare_ignite(); flare_loop(); page(); pickup(); ui_click()
-    house_creak("house_creak1"); house_creak("house_creak2"); metal_groan(); sting(); low_drone()
-    body_drag_loop(); battery_click(); unlock(); locked(); engine_fail(); horn(); barrier_motor(); heartbeat_single()
+    clank("clank"); ratchet_loop(); crank_loop(); sputter(); pour_loop(); breaker()
+    flare_ignite(); flare_loop(); page(); pickup()
+    house_creak("house_creak1"); house_creak("house_creak2")
+    battery_click(); unlock(); locked(); engine_fail(); horn()
 
 
 if __name__ == "__main__":
