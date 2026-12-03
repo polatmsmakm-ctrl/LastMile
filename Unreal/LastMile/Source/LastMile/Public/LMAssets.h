@@ -18,6 +18,11 @@ class USoundAttenuation;
 
 namespace LMA
 {
+	// Scripts/setup_assets.py bakes every imported mesh to face +X (Unreal's forward); if a model
+	// ever comes in turned, these are the only places to correct it.
+	constexpr float CharYaw = 0.f;
+	constexpr float CarYaw = 0.f;
+
 	USoundBase* Sound(FName N);
 	UTexture2D* Tex(FName N);
 	UStaticMesh* Mesh(FName N);            // /Game/LM/Props/SM_<n>
