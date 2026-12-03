@@ -1,0 +1,26 @@
+.godot/
+build/
+*.import
+server/node_modules/
+
+# the lossless character maps carry their own import settings (high-quality compression)
+!assets/chars/*.png.import
+!assets/chars/*.jpg.import
+!assets/props/*.jpg.import
+!assets/props/*.png.import
+!assets/animals/*.jpg.import
+server/stats.json
+server/accounts.json
+__pycache__/
+*.uid
+!assets/props/outpost/*.jpg.import
+!assets/props/outpost/*.png.import
+!assets/props/moon2/*.jpg.import
+!assets/props/moon2/*.png.import
+!assets/props/space/*.jpg.import
+!assets/props/space/*.png.import
+!assets/props/shuttle/*.jpg.import
+!assets/props/shuttle/*.png.import
+
+# voice chat keys (GME), written by CI from the repository secrets
+scripts/voice_keys.gd

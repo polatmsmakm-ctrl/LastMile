@@ -1,0 +1,9 @@
+{
+  "name": "lastmile-server",
+  "version": "1.0.0",
+  "description": "LAST MILE relay server (rooms, invites, host relay, voice relay)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}

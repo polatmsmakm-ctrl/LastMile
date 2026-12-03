@@ -1,0 +1,110 @@
+name: Build IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+env:
+  GODOT_VERSION: "4.5-stable"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot (Linux)
+        run: |
+          curl -sL "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip
+          sudo mv Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
+      - name: Import
+        run: godot --headless --path . --import 2>&1 | tail -5 || true
+      - name: Scripts compile
+        run: |
+          timeout 120 godot --headless --path . --quit-after 30 2>&1 | tee boot.log | tail -20
+          if grep -E "Parse Error|Compile Error|SCRIPT ERROR" boot.log; then echo "::error::scripts do not compile"; exit 1; fi
+      - name: Headless game tests (world, full run, creature)
+        run: |
+          : > all.log
+          for t in t_world t_flow t_ai; do
+            [ -f tools/$t.tscn ] || continue
+            echo "=== $t" | tee -a all.log
+            timeout 600 godot --headless --path . res://tools/$t.tscn 2>&1 | grep -v "^\s*at:" | tee -a all.log | tail -40
+          done
+          if grep -E "SCRIPT ERROR|Invalid call|Invalid access|Invalid get|Invalid set|Nonexistent function" all.log; then echo "::error::script errors in tests"; exit 1; fi
+          grep -q "END " all.log || { echo "::error::the full run did not reach an ending"; exit 1; }
+      - name: Relay server test
+        run: |
+          cd server
+          npm install --silent --no-audit --no-fund
+          node test.js
+  build:
+    needs: test
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot + export templates
+        run: |
+          set -e
+          BASE=https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}
+          curl -sL "$BASE/Godot_v${GODOT_VERSION}_macos.universal.zip" -o godot.zip
+          unzip -q godot.zip
+          sudo mv Godot.app /Applications/Godot.app
+          curl -sL "$BASE/Godot_v${GODOT_VERSION}_export_templates.tpz" -o tpl.tpz
+          TDIR="$HOME/Library/Application Support/Godot/export_templates/4.5.stable"
+          mkdir -p "$TDIR"
+          unzip -q tpl.tpz -d tplx
+          mv tplx/templates/* "$TDIR/"
+      - name: Import assets
+        run: /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --import || true
+      - name: Export Xcode project
+        run: |
+          mkdir -p build/ios
+          /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --export-release "iOS" build/ios/LastMile.xcodeproj || echo "::warning::Godot exited with $? after the export"
+          ls build/ios
+          test -f build/ios/LastMile.xcodeproj/project.pbxproj
+          find build/ios -name "*.pck" | grep -q . || { echo "::error::no .pck exported"; exit 1; }
+      - name: iPhone and iPad (full screen, landscape)
+        run: |
+          P=$(find build/ios -maxdepth 2 -name "*-Info.plist" | head -1)
+          echo "plist: $P"
+          PB=/usr/libexec/PlistBuddy
+          $PB -c "Delete :UIRequiresFullScreen" "$P" 2>/dev/null || true
+          $PB -c "Add :UIRequiresFullScreen bool true" "$P"
+          $PB -c "Delete :UISupportedInterfaceOrientations~ipad" "$P" 2>/dev/null || true
+          $PB -c "Add :UISupportedInterfaceOrientations~ipad array" "$P"
+          $PB -c "Add :UISupportedInterfaceOrientations~ipad:0 string UIInterfaceOrientationLandscapeLeft" "$P"
+          $PB -c "Add :UISupportedInterfaceOrientations~ipad:1 string UIInterfaceOrientationLandscapeRight" "$P"
+          $PB -c "Delete :CFBundleDisplayName" "$P" 2>/dev/null || true
+          $PB -c "Add :CFBundleDisplayName string LAST MILE" "$P"
+          $PB -c "Print :NSMicrophoneUsageDescription" "$P"
+      - name: Build unsigned archive
+        run: |
+          cd build/ios
+          SCHEME=$(xcodebuild -list -project LastMile.xcodeproj -json | python3 -c 'import json,sys; print(json.load(sys.stdin)["project"]["schemes"][0])')
+          echo "scheme: $SCHEME"
+          xcodebuild -project LastMile.xcodeproj -scheme "$SCHEME" -configuration Release \
+            -sdk iphoneos -arch arm64 -archivePath LastMile.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" | tail -40
+          test -d LastMile.xcarchive/Products/Applications
+      - name: Package IPA
+        run: |
+          cd build/ios
+          mkdir Payload
+          cp -R LastMile.xcarchive/Products/Applications/*.app Payload/
+          zip -qry LastMile.ipa Payload
+          ls -la LastMile.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LastMile-ipa
+          path: build/ios/LastMile.ipa
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd build/ios
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" LastMile.ipa --title "LAST MILE build ${{ github.run_number }}" --notes "Unsigned IPA — install with Sideloadly." --target ${{ github.sha }}
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest LastMile.ipa --title "LAST MILE (latest)" --notes "Unsigned IPA — install with Sideloadly. Build ${{ github.run_number }}." --target ${{ github.sha }}
